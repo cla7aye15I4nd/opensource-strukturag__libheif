@@ -42,6 +42,7 @@
 #include "catch_amalgamated.hpp"
 #include "libheif/heif.h"
 #include "api_structs.h"
+#include "color-conversion/alpha.h"
 #include "color-conversion/colorconversion.h"
 #include "color-conversion/rgb2yuv.h"
 #include "image/pixelimage.h"
@@ -683,4 +684,41 @@ TEST_CASE("a successful color conversion returns the requested format")
   }
 
   CHECK(num_converted >= 2000);
+}
+
+
+TEST_CASE("the alpha operators return the error when a colour plane cannot be copied")
+{
+  // A pixel limit that the 18x10 colour plane exceeds, but the 2x2 alpha plane does not.
+  heif_security_limits limits = *heif_get_disabled_security_limits();
+  limits.max_image_size_pixels = 100;
+
+  auto image = std::make_shared<HeifPixelImage>();
+  image->create(18, 10, heif_colorspace_monochrome, heif_chroma_monochrome);
+  REQUIRE(!image->add_channel(heif_channel_Y, 18, 10, 8, heif_get_disabled_security_limits()));
+  REQUIRE(!image->add_channel(heif_channel_Alpha, 2, 2, 10, heif_get_disabled_security_limits()));
+
+  const ColorState input_state = ColorState::from_image_planes(*image);
+
+  heif_color_conversion_options options;
+  heif_color_conversion_options_set_defaults(&options);
+  OptionsExt ext = make_options_ext(heif_alpha_composition_mode_none);
+
+  SECTION("Op_drop_alpha_plane") {
+    ColorState target_state = input_state;
+    target_state.bits_per_pixel_alpha = 0;
+
+    auto result = Op_drop_alpha_plane().convert_colorspace(image, input_state, target_state, options, *ext, &limits);
+    REQUIRE(!result);
+    CHECK(result.error().sub_error_code == heif_suberror_Security_limit_exceeded);
+  }
+
+  SECTION("Op_adjust_alpha_bit_depth") {
+    ColorState target_state = input_state;
+    target_state.bits_per_pixel_alpha = 8;
+
+    auto result = Op_adjust_alpha_bit_depth().convert_colorspace(image, input_state, target_state, options, *ext, &limits);
+    REQUIRE(!result);
+    CHECK(result.error().sub_error_code == heif_suberror_Security_limit_exceeded);
+  }
 }
