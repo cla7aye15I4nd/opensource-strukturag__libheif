@@ -87,6 +87,14 @@ const heif_error NalMap::parseHevcNalu(const uint8_t *cdata, size_t size)
             return err;
         }
 
+        if (nal_size == 0)
+        {
+            struct heif_error err = {heif_error_Decoder_plugin_error,
+                                    heif_suberror_End_of_data,
+                                    "empty NAL unit"};
+            return err;
+        }
+
         std::unique_ptr<NalUnit> nal_unit = std::unique_ptr<NalUnit>(new NalUnit());
         nal_unit->set_data(cdata + ptr, nal_size);
 
