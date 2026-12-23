@@ -332,11 +332,17 @@ void heif_image_handle_set_gimi_component_content_id(heif_image_handle* handle,
     return;
   }
 
+  constexpr uint32_t kMaxGimiComponentIdx = 65535;
+  if (component_idx > kMaxGimiComponentIdx) {
+    return;
+  }
+
+  const size_t new_size = static_cast<size_t>(component_idx) + 1;
   auto box = handle->image->get_property<Box_gimi_component_content_ids>();
   if (!box) {
     // Create a new box and add it as property.
     auto new_box = std::make_shared<Box_gimi_component_content_ids>();
-    std::vector<std::string> ids(component_idx + 1);
+    std::vector<std::string> ids(new_size);
     ids[component_idx] = content_id;
     new_box->set_content_ids(ids);
     handle->context->add_property(handle->image->get_id(), new_box, false);
@@ -345,7 +351,7 @@ void heif_image_handle_set_gimi_component_content_id(heif_image_handle* handle,
     // Mutate the existing box in-place.
     auto ids = box->get_content_ids();
     if (component_idx >= ids.size()) {
-      ids.resize(component_idx + 1);
+      ids.resize(new_size);
     }
     ids[component_idx] = content_id;
     box->set_content_ids(ids);
