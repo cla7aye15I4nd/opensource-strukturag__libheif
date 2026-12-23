@@ -574,6 +574,9 @@ Error Track::load(const std::shared_ptr<Box_trak>& trak_box)
           }
 
           m_track_info.gimi_track_content_id = *contentIdResult;
+
+          // A track has only one content ID. Do not read the data again for further items.
+          break;
         }
       }
     }
