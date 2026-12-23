@@ -1195,6 +1195,10 @@ Error HeifContext::interpret_heif_file_images()
 
   // --- read region item and assign to image(s)
 
+  // Many region items can refer to the same file data. Limit the total amount that is read.
+  const uint64_t max_total_region_data = 256 * 1024 * 1024;
+  uint64_t total_region_data = 0;
+
   for (heif_item_id id : image_IDs) {
     uint32_t item_type = m_heif_file->get_item_type_4cc(id);
     if (item_type != fourcc("rgan")) {
@@ -1208,6 +1212,15 @@ Error HeifContext::interpret_heif_file_images()
     if (!regionDataResult) {
       return regionDataResult.error();
     }
+
+    total_region_data += regionDataResult->size();
+    if (get_security_limits()->max_memory_block_size != 0 &&
+        total_region_data > max_total_region_data) {
+      return Error(heif_error_Memory_allocation_error,
+                   heif_suberror_Security_limit_exceeded,
+                   "Region items exceed the maximum total data size");
+    }
+
     region_item->parse(*regionDataResult, get_security_limits());
 
     if (iref_box) {
