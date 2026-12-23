@@ -402,8 +402,11 @@ Error Track::load(const std::shared_ptr<Box_trak>& trak_box)
       };
     }
 
-    if (auto auxi = sample_description->get_child_box<Box_auxi>()) {
-      m_auxiliary_info_type = auxi->get_aux_track_type_urn();
+    // The type is the same for the whole track. Do not copy the string for each chunk.
+    if (m_auxiliary_info_type.empty()) {
+      if (auto auxi = sample_description->get_child_box<Box_auxi>()) {
+        m_auxiliary_info_type = auxi->get_aux_track_type_urn();
+      }
     }
 
     if (m_first_taic == nullptr) {
