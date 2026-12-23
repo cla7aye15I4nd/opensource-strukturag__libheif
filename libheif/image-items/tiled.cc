@@ -494,7 +494,15 @@ Error TiledHeader::set_tild_tile_range(uint32_t tile_x, uint32_t tile_y, uint64_
     return {heif_error_Encoding_error, heif_suberror_Unspecified, sstr.str()};
   }
 
+  if (tile_x >= nTiles_h(m_parameters) || tile_y >= nTiles_v(m_parameters)) {
+    return {heif_error_Usage_error, heif_suberror_Unspecified,
+            "Tile coordinates out of range"};
+  }
   uint64_t idx = uint64_t{tile_y} * nTiles_h(m_parameters) + tile_x;
+  if (idx >= m_offsets.size()) {
+    return {heif_error_Usage_error, heif_suberror_Unspecified,
+            "Tile index exceeds offset table size"};
+  }
   m_offsets[idx].offset = offset;
   m_offsets[idx].size = size;
   return Error::Ok;
