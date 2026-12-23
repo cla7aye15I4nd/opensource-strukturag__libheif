@@ -1612,8 +1612,14 @@ Error HeifPixelImage::copy_image_to(const std::shared_ptr<const HeifPixelImage>&
     // Compute copy size from actual plane bounds to avoid chroma rounding mismatch.
     // channel_height(y0) + channel_height(h - y0) can exceed channel_height(h) with 4:2:0
     // due to ceiling division, so we use (plane_size - offset) instead.
-    uint32_t copy_width = std::min(src_width, channel_width(w, chroma, channel) - xs);
-    uint32_t copy_height = std::min(src_height, channel_height(h, chroma, channel) - ys);
+    //
+    // Also stop where the next tile starts. The chroma planes of tiles with an odd size are
+    // rounded up, so that they overlap by one sample. Tiles are copied in parallel, and two
+    // threads must not write to the same sample.
+    uint32_t x1 = static_cast<uint32_t>(std::min(uint64_t{w}, uint64_t{x0} + source->get_width()));
+    uint32_t y1 = static_cast<uint32_t>(std::min(uint64_t{h}, uint64_t{y0} + source->get_height()));
+    uint32_t copy_width = std::min(src_width, channel_width(x1, chroma, channel) - xs);
+    uint32_t copy_height = std::min(src_height, channel_height(y1, chroma, channel) - ys);
 
     copy_width *= source->get_storage_bits_per_pixel(channel) / 8;
     xs *= source->get_storage_bits_per_pixel(channel) / 8;
